@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APEX — Lap Telemetry Comparison Workstation</title>
+<link rel="stylesheet" href="css/apex.css">
+</head>
+<body>
+<a class="skip" href="#charts">Skip to charts</a>
+<header class="top">
+  <div class="brand" aria-label="APEX">
+    <svg class="mark" viewBox="0 0 40 28" aria-hidden="true"><path d="M2 26 L18 2 L22 2 L38 26 L31 26 L20 9 L9 26 Z" fill="currentColor"/><rect x="14" y="18" width="12" height="3" fill="var(--a)"/></svg>
+    <span class="word">APEX</span><span class="sub">LAP TELEMETRY WORKSTATION</span>
+  </div>
+  <div class="session">
+    <span id="badge" class="badge">—</span>
+    <label for="sessionSel" class="sr">Session</label>
+    <select id="sessionSel" title="Switch cached session"></select>
+    <span id="sessionInfo" class="muted mono"></span>
+  </div>
+  <form class="selectors" onsubmit="return false">
+    <div class="sel a"><label for="drvA">Driver A</label><select id="drvA"></select><label for="lapA" class="sr">Lap A</label><select id="lapA"></select></div>
+    <button type="button" id="swap" class="btn ghost" title="Swap A and B" aria-label="Swap drivers A and B">⇄</button>
+    <div class="sel b"><label for="drvB">Driver B</label><select id="drvB"></select><label for="lapB" class="sr">Lap B</label><select id="lapB"></select></div>
+  </form>
+  <div class="exports" role="group" aria-label="Export">
+    <button type="button" class="btn" id="expCsv">CSV</button>
+    <button type="button" class="btn" id="expJson">JSON report</button>
+    <button type="button" class="btn" id="expPng">PNG map</button>
+    <button type="button" class="btn ghost" id="keysBtn" aria-expanded="false" aria-controls="keysPop" title="Keyboard shortcuts (?)">?</button>
+  </div>
+  <div id="keysPop" class="keysPop" role="dialog" aria-label="Keyboard shortcuts" hidden>
+    <b>Keyboard shortcuts</b>
+    <dl>
+      <dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step back / forward (Shift on a chart: 100 m)</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next detected corner</dd>
+      <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Map mode: advantage, speed, braking, throttle, comparison</dd>
+      <dt><kbd>A</kbd> <kbd>B</kbd></dt><dd>Colour speed/throttle map by lap A or B</dd>
+      <dt><kbd>?</kbd> / <kbd>Esc</kbd></dt><dd>Show / hide this list</dd>
+    </dl>
+  </div>
+</header>
+
+<div id="howto" class="howto" role="note" aria-label="How to read this">
+  <ol>
+    <li><b>Map colour</b> shows who is quicker in each 50 m piece (amber = A, cyan = B).</li>
+    <li><b>Delta chart</b>: the line falling means A is gaining time; rising means B is.</li>
+    <li><b>Right panel</b>: the biggest gain/loss section is pre-selected; click corners, sectors or sections to inspect.</li>
+  </ol>
+  <button type="button" class="btn ghost" id="howtoClose" aria-label="Dismiss how-to hints">Got it ✕</button>
+</div>
+
+<main class="ws">
+  <section class="panel mapPanel" aria-labelledby="mapTitle">
+    <div class="phead">
+      <h2 id="mapTitle">Circuit</h2>
+      <div class="seg" role="radiogroup" aria-label="Map rendering mode" id="modes">
+        <button role="radio" data-mode="advantage" aria-checked="true">Driver advantage</button>
+        <button role="radio" data-mode="speed" aria-checked="false">Speed</button>
+        <button role="radio" data-mode="braking" aria-checked="false">Braking</button>
+        <button role="radio" data-mode="throttle" aria-checked="false">Throttle</button>
+        <button role="radio" data-mode="comparison" aria-checked="false">Comparison</button>
+      </div>
+      <div class="seg small" role="radiogroup" aria-label="Lap coloured on the map" id="mapSide" hidden>
+        <button role="radio" data-side="a" aria-checked="true" class="sa">Lap A</button>
+        <button role="radio" data-side="b" aria-checked="false" class="sb">Lap B</button>
+      </div>
+    </div>
+    <div class="mapWrap"><canvas id="map" role="img" aria-label="Circuit map with both cars and the selected position"></canvas></div>
+    <div id="legend" class="legend" aria-live="polite"></div>
+    <div class="playback" role="group" aria-label="Playback">
+      <button type="button" class="btn" id="pbRestart" aria-label="Restart">⏮</button>
+      <button type="button" class="btn" id="pbPrevSeg" aria-label="Previous corner segment">◁◁</button>
+      <button type="button" class="btn" id="pbBack" aria-label="Step back">◁</button>
+      <button type="button" class="btn primary" id="pbPlay" aria-label="Play">▶</button>
+      <button type="button" class="btn" id="pbFwd" aria-label="Step forward">▷</button>
+      <button type="button" class="btn" id="pbNextSeg" aria-label="Next corner segment">▷▷</button>
+      <label for="pbRate" class="sr">Playback speed</label>
+      <select id="pbRate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <div class="seg small" role="radiogroup" aria-label="Playback mode" id="pbModes">
+        <button role="radio" data-pb="time" aria-checked="true" title="Both cars at the same elapsed time; positions differ">Time mode</button>
+        <button role="radio" data-pb="distance" aria-checked="false" title="Both cars at the same track position; compare values">Distance mode</button>
+      </div>
+      <span id="pbStatus" class="mono muted" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="panel chartsPanel" id="charts" aria-labelledby="chTitle">
+    <div class="phead">
+      <h2 id="chTitle">Synchronized traces</h2>
+      <div class="toggles" id="toggles" role="group" aria-label="Show charts"></div>
+    </div>
+    <p class="hint">Hover or use ←/→ on a focused chart to move the cursor · drag to select a range · <button type="button" class="linkbtn" id="resetRange">Reset selection</button></p>
+    <div id="chartStack"></div>
+  </section>
+
+  <aside class="panel side" aria-label="Analysis">
+    <div class="times" id="times"></div>
+    <div class="cursorBox" id="cursorBox" aria-live="polite"></div>
+    <h2>Selected section</h2>
+    <div id="sectionBox" class="sectionBox"></div>
+    <h2>Official sectors <span class="muted small">(OpenF1 sector times)</span></h2>
+    <div id="sectorBox" class="sectorBox"></div>
+    <h2>Detected corners <span class="muted small">(speed minima, estimates)</span></h2>
+    <ol id="cornerList" class="cornerList"></ol>
+    <h2>Time gained / lost per section</h2>
+    <ol id="ranking" class="ranking"></ol>
+    <h2>Observations</h2>
+    <ul id="insights" class="insights"></ul>
+    <details class="prov"><summary>Data provenance &amp; limits</summary><div id="prov"></div></details>
+  </aside>
+</main>
+
+<!-- Each session file registers itself in window.APEX_SESSIONS[session_key]. -->
+<script src="data/session_9586.js"></script>
+<script src="data/session_9468.js"></script>
+<script src="data/session_9554.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "apex-telemetry",
+  "version": "0.2.0",
+  "private": true,
+  "description": "APEX: compare two Formula 1 laps from public OpenF1 data on a circuit map with synchronized telemetry charts.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\" && python3 -m unittest discover -s tests -p \"test_*.py\"",
+    "test:js": "node --test \"tests/*.test.js\"",
+    "fetch": "python3 tools/fetch_openf1.py"
+  }
+}
