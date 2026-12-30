@@ -4,6 +4,8 @@ Compare two laps corner by corner with synchronized speed, braking and time-delt
 
 ![APEX Telemetry in action](screenshots/demo.gif)
 
+[**Try the live demo →**](https://raphael-azerad.github.io/apex-telemetry/app/) · [MIT license](LICENSE)
+
 **Run locally** · [Download ZIP](https://github.com/Raphael-Azerad/apex-telemetry/archive/refs/heads/main.zip), extract it and open `app/index.html` in a browser. No account or server required.
 
 **Try this** · Start playback, then press **]** to jump to the next corner. Switch between elapsed time and distance to see why the gap changes.
@@ -118,3 +120,9 @@ python3 -m unittest discover -s tests -p "test_*.py"
 - More drivers per session; generated session index instead of hand-written script tags.
 - Uncertainty bands on delta from sample timing.
 - Line-difference analysis using the two position traces before normalization.
+
+## License
+
+The original code is available under the [MIT license](LICENSE). Third-party data and assets are excluded and remain subject to their own terms.
+
+The hosted demo uses synthetic laps. No cached OpenF1 telemetry is distributed. See [local data instructions](#local-data-only) for optional downloads and source terms.
